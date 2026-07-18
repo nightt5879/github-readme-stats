@@ -173,6 +173,7 @@ const statsFetcher = async ({
     return stats;
   }
 
+  let repositories = null;
   let hasNextPage = true;
   let endCursor = null;
   while (hasNextPage) {
@@ -186,12 +187,12 @@ const statsFetcher = async ({
     }
 
     // Store repositories data.
-    const repositories = res.data.data.user.repositories;
-    const repoNodes = repositories.nodes;
-    if (stats.data.data.user.repositories) {
-      stats.data.data.user.repositories.nodes.push(...repoNodes);
+    const repoPage = res.data.data.user.repositories;
+    const repoNodes = repoPage.nodes;
+    if (repositories) {
+      repositories.nodes.push(...repoNodes);
     } else {
-      stats.data.data.user.repositories = repositories;
+      repositories = repoPage;
     }
 
     // Disable multi page fetching on public Vercel instance due to rate limits.
@@ -201,9 +202,10 @@ const statsFetcher = async ({
     hasNextPage =
       process.env.FETCH_MULTI_PAGE_STARS === "true" &&
       repoNodes.length === repoNodesWithStars.length &&
-      repositories.pageInfo.hasNextPage;
-    endCursor = repositories.pageInfo.endCursor;
+      repoPage.pageInfo.hasNextPage;
+    endCursor = repoPage.pageInfo.endCursor;
   }
+  stats.data.data.user.repositories = repositories;
 
   const contributedToRes = await retryer(contributedToFetcher, {
     login: username,
